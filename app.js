@@ -1,0 +1,307 @@
+
+// ========================================
+// MICONTROL - CONTROL DE FINANZAS
+// ========================================
+
+// Obtener los elementos HTML
+const form = document.getElementById("transaction-form");
+const descriptionInput = document.getElementById("description");
+const amountInput = document.getElementById("amount");
+const typeInput = document.getElementById("type");
+const categoryInput = document.getElementById("category");
+const dateInput = document.getElementById("date");
+const transactionIdInput = document.getElementById("transaction-id");
+
+const transactionList = document.getElementById("transaction-list");
+const balanceElement = document.getElementById("balance");
+const incomeElement = document.getElementById("income");
+const expenseElement = document.getElementById("expense");
+
+const searchInput = document.getElementById("search");
+const filterTypeInput = document.getElementById("filter-type");
+
+const submitButton = document.getElementById("submit-button");
+const cancelButton = document.getElementById("cancel-edit");
+const formTitle = document.getElementById("form-title");
+
+// Cargar movimientos guardados
+let transactions = JSON.parse(
+    localStorage.getItem("micontrol_transactions") || "[]"
+);
+
+// Obtener la fecha local
+function getLocalDate() {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+}
+
+// Mostrar fecha actual
+document.getElementById("current-date").textContent =
+    new Date().toLocaleDateString("es-DO", {
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+    });
+
+// Establecer fecha inicial del formulario
+dateInput.value = getLocalDate();
+
+// Formatear cantidades en pesos dominicanos
+function formatMoney(amount) {
+    return new Intl.NumberFormat("es-DO", {
+        style: "currency",
+        currency: "DOP"
+    }).format(amount);
+}
+
+// Guardar información en LocalStorage
+function saveTransactions() {
+    localStorage.setItem(
+        "micontrol_transactions",
+        JSON.stringify(transactions)
+    );
+}
+
+// Actualizar el resumen financiero
+function updateSummary() {
+    const totalIncome = transactions
+        .filter(item => item.type === "income")
+        .reduce((total, item) => total + item.amount, 0);
+
+    const totalExpense = transactions
+        .filter(item => item.type === "expense")
+        .reduce((total, item) => total + item.amount, 0);
+
+    const balance = totalIncome - totalExpense;
+
+    balanceElement.textContent = formatMoney(balance);
+    incomeElement.textContent = formatMoney(totalIncome);
+    expenseElement.textContent = formatMoney(totalExpense);
+}
+
+// Mostrar los movimientos en la tabla
+function renderTransactions() {
+    transactionList.innerHTML = "";
+
+    const search = searchInput.value.toLowerCase();
+    const filter = filterTypeInput.value;
+
+    const filteredTransactions = transactions
+        .filter(item => {
+            const matchesSearch =
+                item.description.toLowerCase().includes(search) ||
+                item.category.toLowerCase().includes(search);
+
+            const matchesType =
+                filter === "all" || item.type === filter;
+
+            return matchesSearch && matchesType;
+        })
+        .sort((a, b) => {
+            return b.date.localeCompare(a.date) ||
+                b.id - a.id;
+        });
+
+    if (filteredTransactions.length === 0) {
+        transactionList.innerHTML = `
+            <tr>
+                <td colspan="5" class="empty-message">
+                    No se encontraron movimientos.
+                </td>
+            </tr>
+        `;
+    }
+
+    filteredTransactions.forEach(item => {
+        const row = document.createElement("tr");
+
+        const amountClass =
+            item.type === "income"
+                ? "amount-income"
+                : "amount-expense";
+
+        const sign =
+            item.type === "income" ? "+" : "-";
+
+        const formattedDate = new Date(
+            item.date + "T12:00:00"
+        ).toLocaleDateString("es-DO");
+
+        // Crear celdas de manera segura
+        const descriptionCell = document.createElement("td");
+        descriptionCell.textContent = item.description;
+
+        const categoryCell = document.createElement("td");
+        categoryCell.textContent = item.category;
+
+        const dateCell = document.createElement("td");
+        dateCell.textContent = formattedDate;
+
+        const amountCell = document.createElement("td");
+        amountCell.className = amountClass;
+        amountCell.textContent =
+            sign + formatMoney(item.amount);
+
+        const actionsCell = document.createElement("td");
+
+        const editButton = document.createElement("button");
+        editButton.textContent = "Editar";
+        editButton.className = "action-button edit-button";
+        editButton.addEventListener("click", () => {
+            editTransaction(item.id);
+        });
+
+        const deleteButton = document.createElement("button");
+        deleteButton.textContent = "Eliminar";
+        deleteButton.className = "action-button delete-button";
+        deleteButton.addEventListener("click", () => {
+            deleteTransaction(item.id);
+        });
+
+        actionsCell.append(editButton, deleteButton);
+
+        row.append(
+            descriptionCell,
+            categoryCell,
+            dateCell,
+            amountCell,
+            actionsCell
+        );
+
+        transactionList.appendChild(row);
+    });
+
+    document.getElementById("transaction-count").textContent =
+        `${filteredTransactions.length} movimiento(s)`;
+}
+
+// Crear o actualizar un movimiento
+form.addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    const description = descriptionInput.value.trim();
+    const amount = Number(amountInput.value);
+    const type = typeInput.value;
+    const category = categoryInput.value;
+    const date = dateInput.value;
+
+    if (!description || !Number.isFinite(amount) || amount <= 0 || !date) {
+        alert("Por favor, completa todos los campos correctamente.");
+        return;
+    }
+
+    const existingId = Number(transactionIdInput.value);
+
+    if (transactionIdInput.value) {
+        const index = transactions.findIndex(
+            item => item.id === existingId
+        );
+
+        if (index !== -1) {
+            transactions[index] = {
+                ...transactions[index],
+                description,
+                amount,
+                type,
+                category,
+                date
+            };
+
+            alert("Movimiento actualizado correctamente.");
+        }
+    } else {
+        const newTransaction = {
+            id: Date.now(),
+            description,
+            amount,
+            type,
+            category,
+            date
+        };
+
+        transactions.push(newTransaction);
+
+        alert("Movimiento registrado correctamente.");
+    }
+
+    saveTransactions();
+    updateSummary();
+    renderTransactions();
+    resetForm();
+});
+
+// Editar un movimiento
+function editTransaction(id) {
+    const transaction = transactions.find(
+        item => item.id === id
+    );
+
+    if (!transaction) return;
+
+    transactionIdInput.value = transaction.id;
+    descriptionInput.value = transaction.description;
+    amountInput.value = transaction.amount;
+    typeInput.value = transaction.type;
+    categoryInput.value = transaction.category;
+    dateInput.value = transaction.date;
+
+    formTitle.textContent = "Editar movimiento";
+    submitButton.textContent = "Actualizar movimiento";
+    cancelButton.classList.remove("hidden");
+
+    document.querySelector(".form-panel").scrollIntoView({
+        behavior: "smooth"
+    });
+}
+
+// Eliminar un movimiento
+function deleteTransaction(id) {
+    const confirmed = confirm(
+        "¿Estás segura de que deseas eliminar este movimiento?"
+    );
+
+    if (!confirmed) return;
+
+    transactions = transactions.filter(
+        item => item.id !== id
+    );
+
+    saveTransactions();
+    updateSummary();
+    renderTransactions();
+
+    if (Number(transactionIdInput.value) === id) {
+        resetForm();
+    }
+
+    alert("Movimiento eliminado correctamente.");
+}
+
+// Limpiar el formulario
+function resetForm() {
+    form.reset();
+
+    transactionIdInput.value = "";
+    dateInput.value = getLocalDate();
+
+    formTitle.textContent = "Agregar movimiento";
+    submitButton.textContent = "Guardar movimiento";
+    cancelButton.classList.add("hidden");
+}
+
+// Cancelar una edición
+cancelButton.addEventListener("click", resetForm);
+
+// Buscar movimientos
+searchInput.addEventListener("input", renderTransactions);
+
+// Filtrar por tipo
+filterTypeInput.addEventListener("change", renderTransactions);
+
+// Inicializar aplicación
+updateSummary();
+renderTransactions();
