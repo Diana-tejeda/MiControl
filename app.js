@@ -238,8 +238,48 @@ form.addEventListener("submit", function(event) {
     const category = categoryInput.value;
     const date = dateInput.value;
 
-    if (!description || !Number.isFinite(amount) || amount <= 0 || !date) {
-        alert("Por favor, completa todos los campos correctamente.");
+    // Validar la descripción
+    if (description.length < 3) {
+        alert("La descripción debe tener al menos 3 caracteres.");
+        descriptionInput.focus();
+        return;
+    }
+
+    // Validar la cantidad
+    if (
+        amountInput.value.trim() === "" ||
+        !Number.isFinite(amount) ||
+        amount <= 0
+    ) {
+        alert("Ingresa una cantidad válida mayor que cero.");
+        amountInput.focus();
+        return;
+    }
+
+    // Validar el tipo de movimiento
+    if (!type) {
+        alert("Selecciona el tipo de movimiento.");
+        typeInput.focus();
+        return;
+    }
+
+    // Validar la categoría
+    if (!category) {
+        alert("Selecciona una categoría.");
+        categoryInput.focus();
+        return;
+    }
+
+    // Validar la fecha
+    if (!date) {
+        alert("Selecciona una fecha.");
+        dateInput.focus();
+        return;
+    }
+
+    if (date > getLocalDate()) {
+        alert("La fecha no puede ser futura.");
+        dateInput.focus();
         return;
     }
 
@@ -336,6 +376,7 @@ function resetForm() {
 
     transactionIdInput.value = "";
     dateInput.value = getLocalDate();
+    dateInput.max = getLocalDate();
     updateCategoryOptions();
 
     formTitle.textContent = "Agregar movimiento";
