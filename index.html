@@ -51,6 +51,12 @@
                     <span class="negative">Dinero gastado</span>
                 </article>
 
+                <article class="summary-card savings-card">
+                    <p>Tasa de ahorro</p>
+                    <h2 id="savings-rate">0%</h2>
+                    <span>Porcentaje de ingresos disponibles</span>
+                </article>
+
             </section>
 
             <section class="content-grid">
@@ -92,8 +98,8 @@
 
                         <label for="category">Categoría</label>
                         <select id="category" required>
-    <option value="">Selecciona una categoría</option>
-</select>
+                            <option value="">Selecciona una categoría</option>
+                        </select>
 
                         <label for="date">Fecha</label>
                         <input type="date" id="date" required>
@@ -135,7 +141,7 @@
                             <option value="income">Ingresos</option>
                             <option value="expense">Gastos</option>
                         </select>
-                        
+
                         <select id="filter-category">
                             <option value="all">Todas las categorías</option>
                         </select>

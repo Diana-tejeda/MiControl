@@ -16,6 +16,7 @@ const transactionList = document.getElementById("transaction-list");
 const balanceElement = document.getElementById("balance");
 const incomeElement = document.getElementById("income");
 const expenseElement = document.getElementById("expense");
+const savingsRateElement = document.getElementById("savings-rate");
 
 const searchInput = document.getElementById("search");
 const filterTypeInput = document.getElementById("filter-type");
@@ -157,9 +158,29 @@ function updateSummary() {
 
     const balance = totalIncome - totalExpense;
 
+    // Calcular el porcentaje de ahorro
+    const savingsRate = totalIncome > 0
+        ? (balance / totalIncome) * 100
+        : 0;
+
     balanceElement.textContent = formatMoney(balance);
     incomeElement.textContent = formatMoney(totalIncome);
     expenseElement.textContent = formatMoney(totalExpense);
+
+    // Mostrar la tasa de ahorro con dos decimales
+    savingsRateElement.textContent =
+        `${savingsRate.toFixed(2)}%`;
+
+    // Cambiar el color según el resultado
+    savingsRateElement.classList.toggle(
+        "positive",
+        savingsRate >= 0
+    );
+
+    savingsRateElement.classList.toggle(
+        "negative",
+        savingsRate < 0
+    );
 }
 
 // Mostrar los movimientos en la tabla
