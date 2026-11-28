@@ -459,6 +459,64 @@ typeInput.addEventListener("change", () => {
     updateCategoryOptions();
 });
 
+// Exportar movimientos a un archivo CSV
+function exportTransactionsCSV() {
+    if (transactions.length === 0) {
+        alert("No hay movimientos para exportar.");
+        return;
+    }
+
+    const headers = [
+        "Descripción",
+        "Tipo",
+        "Categoría",
+        "Fecha",
+        "Cantidad"
+    ];
+
+    const rows = transactions.map(item => [
+        item.description,
+        item.type === "income" ? "Ingreso" : "Gasto",
+        item.category,
+        item.date,
+        item.amount.toFixed(2)
+    ]);
+
+    const csvContent = [headers, ...rows]
+        .map(row =>
+            row.map(value =>
+                `"${String(value).replace(/"/g, '""')}"`
+            ).join(";")
+        )
+        .join("\n");
+
+    // Agregar BOM para facilitar la lectura de caracteres especiales en Excel
+    const blob = new Blob(
+        ["\uFEFF" + csvContent],
+        { type: "text/csv;charset=utf-8;" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "micontrol_movimientos.csv";
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    URL.revokeObjectURL(url);
+
+    alert("Archivo CSV exportado correctamente.");
+}
+
+// Evento del botón de exportación
+document.getElementById("export-csv").addEventListener(
+    "click",
+    exportTransactionsCSV
+);
+
 // Inicializar aplicación
 updateCategoryOptions();
 updateCategoryFilter();
