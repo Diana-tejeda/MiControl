@@ -19,6 +19,7 @@ const expenseElement = document.getElementById("expense");
 
 const searchInput = document.getElementById("search");
 const filterTypeInput = document.getElementById("filter-type");
+const filterCategoryInput = document.getElementById("filter-category");
 
 const submitButton = document.getElementById("submit-button");
 const cancelButton = document.getElementById("cancel-edit");
@@ -78,6 +79,32 @@ let transactions = JSON.parse(
     localStorage.getItem("micontrol_transactions") || "[]"
 );
 
+// Actualizar las opciones del filtro de categorías
+function updateCategoryFilter() {
+    const selectedCategory = filterCategoryInput.value;
+
+    const categories = [
+        ...new Set(
+            transactions.map(item => item.category)
+        )
+    ].sort();
+
+    filterCategoryInput.innerHTML =
+        '<option value="all">Todas las categorías</option>';
+
+    categories.forEach(category => {
+        const option = document.createElement("option");
+        option.value = category;
+        option.textContent = category;
+        filterCategoryInput.appendChild(option);
+    });
+
+    filterCategoryInput.value =
+        categories.includes(selectedCategory)
+            ? selectedCategory
+            : "all";
+}
+
 // Obtener la fecha local
 function getLocalDate() {
     const today = new Date();
@@ -96,8 +123,9 @@ document.getElementById("current-date").textContent =
         year: "numeric"
     });
 
-// Establecer fecha inicial del formulario
+// Establecer fecha inicial y máxima del formulario
 dateInput.value = getLocalDate();
+dateInput.max = getLocalDate();
 
 // Formatear cantidades en pesos dominicanos
 function formatMoney(amount) {
@@ -113,6 +141,8 @@ function saveTransactions() {
         "micontrol_transactions",
         JSON.stringify(transactions)
     );
+
+    updateCategoryFilter();
 }
 
 // Actualizar el resumen financiero
@@ -138,6 +168,7 @@ function renderTransactions() {
 
     const search = searchInput.value.toLowerCase();
     const filter = filterTypeInput.value;
+    const categoryFilter = filterCategoryInput.value;
 
     const filteredTransactions = transactions
         .filter(item => {
@@ -148,7 +179,13 @@ function renderTransactions() {
             const matchesType =
                 filter === "all" || item.type === filter;
 
-            return matchesSearch && matchesType;
+            const matchesCategory =
+                categoryFilter === "all" ||
+                item.category === categoryFilter;
+
+            return matchesSearch &&
+                matchesType &&
+                matchesCategory;
         })
         .sort((a, b) => {
             return b.date.localeCompare(a.date) ||
@@ -249,9 +286,9 @@ form.addEventListener("submit", function(event) {
     if (
         amountInput.value.trim() === "" ||
         !Number.isFinite(amount) ||
-        amount <= 0
+        amount < 0.01
     ) {
-        alert("Ingresa una cantidad válida mayor que cero.");
+        alert("La cantidad debe ser de 0.01 o mayor.");
         amountInput.focus();
         return;
     }
@@ -393,6 +430,9 @@ searchInput.addEventListener("input", renderTransactions);
 // Filtrar por tipo
 filterTypeInput.addEventListener("change", renderTransactions);
 
+// Filtrar por categoría
+filterCategoryInput.addEventListener("change", renderTransactions);
+
 // Actualizar categorías al cambiar el tipo de movimiento
 typeInput.addEventListener("change", () => {
     updateCategoryOptions();
@@ -400,5 +440,6 @@ typeInput.addEventListener("change", () => {
 
 // Inicializar aplicación
 updateCategoryOptions();
+updateCategoryFilter();
 updateSummary();
 renderTransactions();
