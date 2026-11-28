@@ -24,6 +24,55 @@ const submitButton = document.getElementById("submit-button");
 const cancelButton = document.getElementById("cancel-edit");
 const formTitle = document.getElementById("form-title");
 
+// Categorías disponibles según el tipo de movimiento
+const categoryOptions = {
+    income: [
+        "Salario",
+        "Freelance",
+        "Negocio",
+        "Regalos",
+        "Otros ingresos"
+    ],
+    expense: [
+        "Alimentación",
+        "Transporte",
+        "Vivienda",
+        "Servicios",
+        "Salud",
+        "Educación",
+        "Entretenimiento",
+        "Otros gastos"
+    ]
+};
+
+// Actualizar las categorías según el tipo seleccionado
+function updateCategoryOptions(selectedCategory = "") {
+    const categories = categoryOptions[typeInput.value];
+
+    categoryInput.innerHTML =
+        '<option value="">Selecciona una categoría</option>';
+
+    categories.forEach(category => {
+        const option = document.createElement("option");
+        option.value = category;
+        option.textContent = category;
+        categoryInput.appendChild(option);
+    });
+
+    // Mantener categorías anteriores al editar registros existentes
+    if (
+        selectedCategory &&
+        !categories.includes(selectedCategory)
+    ) {
+        const option = document.createElement("option");
+        option.value = selectedCategory;
+        option.textContent = selectedCategory;
+        categoryInput.appendChild(option);
+    }
+
+    categoryInput.value = selectedCategory;
+}
+
 // Cargar movimientos guardados
 let transactions = JSON.parse(
     localStorage.getItem("micontrol_transactions") || "[]"
@@ -246,7 +295,7 @@ function editTransaction(id) {
     descriptionInput.value = transaction.description;
     amountInput.value = transaction.amount;
     typeInput.value = transaction.type;
-    categoryInput.value = transaction.category;
+    updateCategoryOptions(transaction.category);
     dateInput.value = transaction.date;
 
     formTitle.textContent = "Editar movimiento";
@@ -287,6 +336,7 @@ function resetForm() {
 
     transactionIdInput.value = "";
     dateInput.value = getLocalDate();
+    updateCategoryOptions();
 
     formTitle.textContent = "Agregar movimiento";
     submitButton.textContent = "Guardar movimiento";
@@ -302,6 +352,12 @@ searchInput.addEventListener("input", renderTransactions);
 // Filtrar por tipo
 filterTypeInput.addEventListener("change", renderTransactions);
 
+// Actualizar categorías al cambiar el tipo de movimiento
+typeInput.addEventListener("change", () => {
+    updateCategoryOptions();
+});
+
 // Inicializar aplicación
+updateCategoryOptions();
 updateSummary();
 renderTransactions();
