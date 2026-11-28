@@ -381,4 +381,20 @@ footer {
     .panel {
         padding: 16px;
     }
+    /* Botón para exportar movimientos */
+.export-button {
+    background-color: #23845b;
+    color: white;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    margin-top: 10px;
+    transition: background-color 0.2s ease;
+}
+
+.export-button:hover {
+    background-color: #176641;
+}
 }
